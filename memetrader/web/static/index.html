@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MemeTrader · Paper Trading</title>
+<style>
+:root{--bg:#0b0e13;--panel:#121722;--panel2:#171e2c;--line:#232c3d;--text:#dce3ee;--mute:#8592a8;
+--green:#2fd18b;--red:#ff5d6c;--amber:#f5b942;--blue:#5aa7ff;--violet:#a98bff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:13px/1.45 Inter,system-ui,Segoe UI,Roboto,sans-serif}
+header{display:flex;align-items:center;gap:16px;padding:12px 20px;border-bottom:1px solid var(--line);background:#0d1119;position:sticky;top:0;z-index:5}
+.logo{font-weight:700;letter-spacing:.3px;font-size:15px}.logo span{color:var(--green)}
+.badge{padding:3px 9px;border-radius:99px;font-size:11px;font-weight:600;border:1px solid var(--line)}
+.paper{background:#1c2a1f;color:var(--green);border-color:#2a4a33}
+.st-ok{background:#123024;color:var(--green)}.st-warn{background:#3a2d10;color:var(--amber)}.st-bad{background:#3a1218;color:var(--red)}
+nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}nav button{background:none;border:0;color:var(--mute);padding:7px 12px;border-radius:7px;cursor:pointer;font:inherit}
+nav button.on,nav button:hover{background:var(--panel2);color:var(--text)}
+main{padding:18px 20px;max-width:1600px;margin:auto}section{display:none}section.on{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi .l{color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.5px}.kpi .v{font-size:20px;font-weight:650;margin-top:3px;font-variant-numeric:tabular-nums}
+.kpi .s{color:var(--mute);font-size:11px;margin-top:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:13px;font-weight:650;color:#c5cfdf}
+.two{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}@media(max-width:1000px){.two{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{color:var(--mute);font-weight:500;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.4px;padding:6px 8px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel)}
+td{padding:6px 8px;border-bottom:1px solid #1a2130;vertical-align:top}tr:hover td{background:#151c29}
+.scroll{max-height:620px;overflow:auto}.pos{color:var(--green)}.neg{color:var(--red)}.mute{color:var(--mute)}
+.pill{display:inline-block;padding:1px 7px;border-radius:5px;font-size:11px;background:var(--panel2);border:1px solid var(--line)}
+.c0{color:var(--green)}.c1{color:#8be0b0}.c2{color:var(--blue)}.c3{color:var(--amber)}.c4{color:var(--red)}
+.feed .it{border-left:3px solid var(--line);padding:6px 10px;margin-bottom:8px;background:var(--panel2);border-radius:0 7px 7px 0}
+.feed .BUY{border-color:var(--green)}.feed .SELL{border-color:var(--violet)}.feed .FAIL{border-color:var(--amber)}.feed .ALERT{border-color:var(--red)}.feed .SYSTEM{border-color:var(--blue)}
+.feed dl{display:grid;grid-template-columns:150px 1fr;gap:2px 10px;margin:6px 0 0;font-size:12px}.feed dt{color:var(--mute)}.feed dd{margin:0}
+a{color:var(--blue);text-decoration:none}.small{font-size:11px}
+svg{width:100%;height:170px}
+input,select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 7px;font:inherit;width:120px}
+.set{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px 18px}.set label{display:flex;justify-content:space-between;align-items:center;gap:8px}
+button.act{background:var(--blue);color:#fff;border:0;border-radius:7px;padding:8px 14px;cursor:pointer;font:inherit}
+.warnbox{background:#2a1f0c;border:1px solid #4a3812;color:#f3d18c;padding:10px 12px;border-radius:8px;margin-bottom:12px}
+.card{overflow-x:auto}
+@media(max-width:760px){header{flex-wrap:wrap;gap:8px;padding:10px 12px}nav{margin-left:0;width:100%;overflow-x:auto;flex-wrap:nowrap}
+nav button{white-space:nowrap;padding:7px 9px}main{padding:12px 10px}.grid{grid-template-columns:repeat(2,1fr);gap:8px}
+.kpi .v{font-size:17px}td,th{padding:5px 6px;font-size:12px}.feed dl{grid-template-columns:110px 1fr}.paper{font-size:10px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Meme<span>Trader</span></div>
+  <span class="badge paper">PAPER TRADING · NESSUN DENARO REALE</span>
+  <span id="status" class="badge">…</span>
+  <nav id="nav">
+    <button data-s="dash" class="on">Dashboard</button><button data-s="scan">Live Scanner</button>
+    <button data-s="pos">Posizioni</button><button data-s="hist">Storico</button>
+    <button data-s="ai">AI Analysis</button><button data-s="risk">Risk Monitor</button>
+    <button data-s="sys">Sistema</button><button data-s="set">Impostazioni</button>
+  </nav>
+</header>
+<main>
+<div id="problems"></div>
+<section id="dash" class="on">
+  <div class="grid" id="kpis"></div>
+  <div class="two">
+    <div class="card"><h3>Equity (SOL e USD)</h3><svg id="chart" viewBox="0 0 600 170" preserveAspectRatio="none"></svg><div class="small mute" id="chartnote"></div></div>
+    <div class="card"><h3>Decisioni e notifiche</h3><div class="feed scroll" id="feed" style="max-height:330px"></div></div>
+  </div>
+</section>
+<section id="scan"><div class="card"><h3>Nuove meme coin rilevate (Solana · pump.fun)</h3><div class="scroll"><table id="scantbl"></table></div></div></section>
+<section id="pos"><div class="card"><h3>Posizioni aperte</h3><div class="scroll"><table id="postbl"></table></div></div></section>
+<section id="hist"><div class="card"><h3>Operazioni completate</h3><div class="scroll"><table id="histbl"></table></div></div></section>
+<section id="ai">
+  <div class="two">
+    <div class="card"><h3>Migliori opportunita' attuali e motivazioni</h3><div id="best"></div></div>
+    <div class="card"><h3>Strategie</h3><div id="strats"></div><h3 style="margin-top:14px">Wallet con storico positivo (osservati)</h3><div id="smart"></div></div>
+  </div>
+  <div class="card"><h3>Apprendimento automatico</h3><div id="learn"></div>
+   <button class="act" id="learnbtn" style="margin-top:10px">Esegui ciclo di apprendimento ora</button> <span id="learnmsg" class="small mute"></span></div>
+  <div class="card"><h3>Capacita' predittiva degli indicatori (rendimento a 15 min)</h3><div id="obs"></div></div>
+  <div class="card"><h3>Ultime decisioni del motore</h3><div class="scroll" style="max-height:400px"><table id="dectbl"></table></div></div>
+</section>
+<section id="risk">
+  <div class="grid" id="riskkpi"></div>
+  <div class="two">
+    <div class="card"><h3>Token potenzialmente pericolosi</h3><div class="scroll"><table id="dangertbl"></table></div></div>
+    <div class="card"><h3>Variazioni improvvise di liquidita' / allarmi</h3><div class="feed scroll" id="riskfeed"></div></div>
+  </div>
+</section>
+<section id="sys"><div class="card"><h3>Stato delle fonti dati</h3><table id="srctbl"></table></div><div class="card"><h3>Contatori della pipeline</h3><div class="grid" id="ctr"></div></div></section>
+<section id="set">
+  <div class="card"><h3>Capitale e rischio</h3><div class="set" id="setform"></div>
+  <p class="small mute">Le modifiche al capitale iniziale si applicano con "Ricrea portafoglio" (solo virtuale, senza posizioni aperte). La modalita' paper trading non e' disattivabile.</p>
+  <button class="act" id="save">Salva impostazioni</button> <button class="act" id="reset" style="background:#7a3340">Ricrea portafoglio virtuale</button> <span id="savemsg" class="small"></span></div>
+</section>
+</main>
+<script>
+const $=s=>document.querySelector(s);const fmt=(x,d=2)=>x==null||isNaN(x)?'–':Number(x).toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sgn=(x,d=2)=>x==null?'–':`<span class="${x>=0?'pos':'neg'}">${x>=0?'+':''}${fmt(x,d)}</span>`;
+const px=x=>x==null?'–':Number(x).toExponential(3);const ago=s=>s==null?'–':s<60?`${s.toFixed(0)}s`:s<3600?`${(s/60).toFixed(1)}m`:`${(s/3600).toFixed(1)}h`;
+const t=ts=>new Date(ts*1000).toLocaleTimeString('it-IT');const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const cls=c=>{const m=["Opportunita' molto interessante","Opportunita' interessante","Da monitorare","Rischio elevato","Da evitare"];const i=m.indexOf(c);return i<0?'':`<span class="c${i}">${esc(c)}</span>`};
+const solscan=m=>`<a href="https://solscan.io/token/${m}" target="_blank">${m.slice(0,4)}…${m.slice(-4)}</a>`;
+let cur='dash';document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');document.querySelectorAll('section').forEach(s=>s.classList.remove('on'));$('#'+b.dataset.s).classList.add('on');cur=b.dataset.s;refresh()});
+const get=u=>fetch(u).then(r=>{if(r.status===401){location.href='/login';throw new Error('login')}return r.json()});
+function kpi(l,v,s=''){return `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`}
+function feedItem(f){let d='';if(f.details){d='<dl>'+Object.entries(f.details).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')+'</dl>'}
+ return `<div class="it ${f.type}"><b>${esc(f.type)}</b> <span class="mute small">${t(f.ts)}</span> — ${esc(f.text)}${d}</div>`}
+function chart(rows){const svg=$('#chart');if(!rows||rows.length<2){svg.innerHTML='';$('#chartnote').textContent='La curva compare dopo qualche minuto (un punto al minuto).';return}
+ const ys=rows.map(r=>r.equity_sol),mn=Math.min(...ys),mx=Math.max(...ys),rg=(mx-mn)||1e-9;const p=rows.map((r,i)=>`${(i/(rows.length-1)*600).toFixed(1)},${(160-(r.equity_sol-mn)/rg*150).toFixed(1)}`).join(' ');
+ const up=ys[ys.length-1]>=ys[0];svg.innerHTML=`<polyline fill="none" stroke="${up?'#2fd18b':'#ff5d6c'}" stroke-width="2" points="${p}"/>`;$('#chartnote').textContent=`min ${fmt(mn,4)} SOL · max ${fmt(mx,4)} SOL · ${rows.length} punti`}
+async function dash(){const s=await get('/api/summary');const h=s.health;const p=s.portfolio;
+ $('#status').className='badge '+(h.state==='OPERATIVO'?'st-ok':h.state.startsWith('DEGRADATO')?'st-warn':'st-bad');$('#status').textContent=h.state;
+ $('#problems').innerHTML=h.problems.length?`<div class="warnbox">⚠ ${h.problems.map(esc).join(' · ')}</div>`:'';
+ if(!p){$('#kpis').innerHTML=kpi('Portafoglio','in attesa','serve il prezzo SOL/USD');return s}
+ $('#kpis').innerHTML=kpi('Capitale virtuale totale',`$ ${fmt(p.equity_usd)}`,`${fmt(p.equity_sol,4)} SOL`)+kpi('Saldo disponibile',`$ ${fmt(p.cash_usd)}`,`${fmt(p.cash_sol,4)} SOL`)+
+ kpi('Valore posizioni aperte',`$ ${fmt(p.open_value_usd)}`,`${p.open_positions} posizioni`)+kpi('P&L complessivo',sgn(p.pnl_usd_at_current_sol)+' $',`in SOL: ${sgn(p.pnl_sol,4)}`)+
+ kpi('P&L realizzato oggi',sgn(p.today_realized_usd)+' $',`${sgn(p.today_realized_sol,4)} SOL`)+kpi('Rendimento',sgn(p.return_pct_sol)+' %','misurato in SOL')+
+ kpi('Operazioni chiuse',p.trades_closed,`fallite (tx): ${p.failed_tx}`)+kpi('% vincenti',p.win_rate==null?'–':fmt(p.win_rate*100,1)+' %',p.trades_closed<50?'campione piccolo':'')+
+ kpi('Drawdown massimo',fmt(p.max_drawdown_pct,1)+' %',p.halted?esc(p.halted):'')+kpi('Fee pagate',`${fmt(p.fees_total_sol,4)} SOL`,`SOL/USD ${fmt(h.sol_usd)}`)+kpi('Stato sistema',esc(h.state),`uptime ${ago(s.uptime_s)} · ${h.event_rate_per_s} ev/s`);
+ chart(s.equity_curve);const f=await get('/api/feed');$('#feed').innerHTML=f.map(feedItem).join('')||'<span class="mute">Nessuna decisione ancora.</span>';return s}
+async function scan(){const r=await get('/api/scanner');$('#scantbl').innerHTML='<tr><th>Token</th><th>Età</th><th>Prezzo (SOL)</th><th>Mcap $</th><th>Liq. reale</th><th>Curva</th><th>Vol 5m</th><th>Compr./Vend.</th><th>Punteggio</th><th>Classe / Rischio</th><th>Stato e motivo</th></tr>'+
+ r.map(x=>`<tr><td><b>${esc(x.symbol)}</b><br>${solscan(x.mint)}</td><td>${ago(x.age_s)}</td><td>${px(x.price_sol)}</td><td>${fmt(x.mcap_usd,0)}</td><td>${fmt(x.real_sol,1)} SOL</td><td>${fmt(x.progress,0)}%</td><td>${fmt(x.vol5m_sol,1)}</td><td>${x.buyers}/${x.sellers}</td><td><b>${x.score==null?'–':fmt(x.score,0)}</b></td><td>${cls(x.class)}${x.risk_flags.length?'<br><span class="neg small">'+x.risk_flags.map(esc).join('<br>')+'</span>':''}</td><td><span class="pill">${esc(x.stage)}</span><br><span class="small mute">${esc(x.reason)}</span></td></tr>`).join('')}
+async function pos(){const r=await get('/api/positions');$('#postbl').innerHTML='<tr><th>Token</th><th>Strategia</th><th>Ingresso</th><th>Valore realizzabile</th><th>Quantità</th><th>P&L</th><th>Stop</th><th>Obiettivi</th><th>Da</th><th>Motivo / invalidazione</th></tr>'+
+ (r.map(x=>`<tr><td><b>${esc(x.symbol)}</b><br>${solscan(x.mint)}${x.data_gap?'<br><span class="small neg">dati da riallineare</span>':''}</td><td>${esc(x.strategy)}</td><td>${px(x.entry_px)}</td><td>${px(x.mark_px)}</td><td>${fmt(x.tokens,0)}</td><td>${sgn(x.pnl_pct,1)}%<br><span class="small">${sgn(x.pnl_usd)} $</span></td><td>${px(x.stop_px)}${x.trailing_active?'<br><span class="pill">trailing</span>':''}</td><td>${x.next_targets.join(', ')||'–'}</td><td>${fmt(x.held_min,1)} min</td><td class="small">${esc(x.reason)}<br><span class="mute">Invalida: ${esc(x.invalidation.join('; '))}</span></td></tr>`).join('')||'<tr><td colspan=10 class="mute">Nessuna posizione aperta.</td></tr>')}
+async function hist(){const r=await get('/api/trades');$('#histbl').innerHTML='<tr><th>Chiusa</th><th>Token</th><th>Strategia</th><th>Costo</th><th>Incasso</th><th>Risultato</th><th>Fee</th><th>Slippage</th><th>Motivo acquisto</th><th>Motivo vendita</th></tr>'+
+ (r.map(x=>`<tr><td>${t(x.exit_ts)}</td><td><b>${esc(x.symbol)}</b><br>${solscan(x.mint)}</td><td>${esc(x.strategy)}</td><td>${fmt(x.cost_sol,4)}</td><td>${fmt(x.proceeds_sol,4)}</td><td>${sgn(x.pnl_pct,1)}%<br><span class="small">${sgn(x.pnl_usd)} $</span></td><td>${fmt(x.fees_sol,4)}</td><td>${fmt(x.slippage_sol,4)}</td><td class="small">${esc(x.entry_reason)}</td><td class="small">${esc(x.exit_reason)}${x.approximated?' <span class="pill">approssimata</span>':''}</td></tr>`).join('')||'<tr><td colspan=10 class="mute">Nessuna operazione completata.</td></tr>')}
+function statTbl(o){return '<table><tr><th>Gruppo</th><th>n</th><th>Media netta</th><th>Hit rate</th><th>t</th><th></th></tr>'+Object.entries(o).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v.n}</td><td>${v.n?sgn(v.mean_net_pct)+'%':'–'}</td><td>${v.hit_rate!=null?fmt(v.hit_rate*100,0)+'%':'–'}</td><td>${v.t_stat??'–'}</td><td class="small mute">${v.n?(v.affidabile?'campione sufficiente':'campione insufficiente'):''}</td></tr>`).join('')+'</table>'}
+async function ai(){const a=await get('/api/analysis');
+ $('#best').innerHTML=a.best.map(b=>`<div class="feed"><div class="it SYSTEM"><b>${esc(b.symbol)}</b> · ${fmt(b.score,0)}/100 · ${cls(b.class)} <span class="small mute">${esc(b.reason)}</span><ul class="small">${b.explanation.map(e=>`<li>${esc(e)}</li>`).join('')}</ul></div></div>`).join('')||'<span class="mute">Nessun token valutato al momento.</span>';
+ const tr=a.trades_report;let s='<table><tr><th>Strategia</th><th>Modalità</th><th>Trade</th><th>P&L SOL</th><th>Win</th><th>PF</th><th>Max DD</th></tr>';
+ for(const [k,m] of Object.entries(a.strategies)){const x=(tr.per_strategia||{})[k]||{};s+=`<tr><td>${k}</td><td><span class="pill">${m}</span></td><td>${x.n||0}</td><td>${x.n?sgn(x.pnl_sol,4):'–'}</td><td>${x.win_rate!=null?fmt(x.win_rate*100,0)+'%':'–'}</td><td>${x.profit_factor??'–'}</td><td>${x.max_drawdown_sol??'–'}</td></tr>`}
+ $('#strats').innerHTML=s+'</table><p class="small mute">'+esc(a.learning_status)+'</p>';
+ $('#smart').innerHTML=a.smart_wallets.length?'<table>'+a.smart_wallets.map(w=>`<tr><td>${w.wallet.slice(0,6)}…</td><td>${w.closed} chiusi</td><td>${fmt(w.winrate*100,0)}%</td><td>${sgn(w.pnl_sol,2)} SOL</td></tr>`).join('')+'</table>':'<span class="mute small">Servono alcune ore di osservazione prima che emergano.</span>';
+ const o=a.observations;$('#obs').innerHTML=(o.avviso?`<div class="warnbox">${esc(o.avviso)}</div>`:'')+`<p class="small mute">Costo round-trip stimato sottratto: ${o.costo_round_trip_stimato_pct}%</p>`+statTbl({'Baseline (tutti i token analizzati)':o.baseline_tutti_i_token_analizzati,...Object.fromEntries(Object.entries(o.strategie_vs_baseline).map(([k,v])=>['segnali '+k,v])),...Object.fromEntries(Object.entries(o.per_fascia_di_punteggio).map(([k,v])=>['punteggio '+k,v]))})+
+ '<h3 style="margin-top:12px">Escursioni nei 30 minuti dopo il segnale</h3><table><tr><th>Gruppo</th><th>n</th><th>Rialzo max mediano</th><th>Rialzo max p75</th><th>Ribasso max mediano</th><th>Ribasso dei vincenti (p20)</th></tr>'+Object.entries(a.excursions||{}).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v.n}</td><td>${sgn(v.max_rialzo_mediano_pct,1)}%</td><td>${sgn(v.max_rialzo_p75_pct,1)}%</td><td>${sgn(v.max_ribasso_mediano_pct,1)}%</td><td>${v.ribasso_dei_vincenti_p20_pct==null?'–':sgn(v.ribasso_dei_vincenti_p20_pct,1)+'%'}</td></tr>`).join('')+'</table>'+'<h3 style="margin-top:12px">Indicatori ordinati per correlazione con il rendimento futuro</h3><table><tr><th>Indicatore</th><th>Spearman</th><th>n</th></tr>'+o.indicatori_per_capacita_predittiva.map(x=>`<tr><td>${x.indicatore}</td><td>${sgn(x.spearman,3)}</td><td>${x.n}${x.affidabile?'':' <span class="small mute">(insufficiente)</span>'}</td></tr>`).join('')+'</table>';
+ const L=a.learning||{},M=L.modello,S=L.strategie;let lh='';
+ lh+=`<div class="grid">${kpi('Modello attivo',a.model?'v'+a.model.versione:'nessuno',a.model?`AUC test ${a.model.metriche.auc_test} · soglia ${fmt(a.model.soglia*100,0)}%`:'serve un campione sufficiente')}${kpi('Ultimo ciclo',L.ts?t(L.ts):'–',M?(M.accettato?'modello accettato':'modello scartato'):'')}${kpi('Creatori osservati',a.creators.creators,`${a.creators.known_ruggers} con storico di rug`)}${kpi('Coppie di wallet coordinate',a.clusters.linked_pairs,`${a.clusters.wallets_seen} wallet visti`)}</div>`;
+ if(M)lh+=`<p class="small"><b>Esito ultimo addestramento:</b> ${esc(M.motivo)}<br><span class="mute">${esc(JSON.stringify(M.metriche))}</span></p>`;
+ if(a.model)lh+='<p class="small"><b>Pesi principali del modello attivo</b> (positivo = aumenta la probabilita\' di salita): '+a.model.pesi.map(w=>`${esc(w.indicatore)} ${sgn(w.peso,2)}`).join(' · ')+'</p>';
+ if(S)lh+='<table><tr><th>Strategia</th><th>Modalità</th><th>Segnali misurati</th><th>Media netta</th><th>t</th><th>Operazioni</th><th>Media op.</th><th>Decisione</th></tr>'+Object.entries(S).filter(([k])=>k!=='baseline_casuale').map(([k,v])=>`<tr><td>${k}</td><td><span class="pill">${v.modalita}</span></td><td>${v.segnali_misurati}</td><td>${v.media_netta_segnali_pct==null?'–':sgn(v.media_netta_segnali_pct)+'%'}</td><td>${v.t_segnali??'–'}</td><td>${v.operazioni}</td><td>${v.media_operazioni_pct==null?'–':sgn(v.media_operazioni_pct)+'%'}</td><td class="small">${esc(v.decisione)}</td></tr>`).join('')+`<tr><td>baseline casuale</td><td></td><td>${S.baseline_casuale.n}</td><td>${S.baseline_casuale.media_netta_pct==null?'–':sgn(S.baseline_casuale.media_netta_pct)+'%'}</td><td>${S.baseline_casuale.t??'–'}</td><td colspan=3 class="small mute">termine di paragone</td></tr></table>`;
+ lh+='<h3 style="margin-top:12px">Storico delle modifiche</h3>'+(a.changelog.map(c=>`<div class="small"><span class="mute">${new Date(c.ts*1000).toLocaleString('it-IT')}</span> <b>${esc(c.kind)}</b> ${esc(c.detail)}</div>`).join('')||'<span class="mute small">Nessuna modifica ancora.</span>');
+ $('#learn').innerHTML=lh;
+ $('#dectbl').innerHTML='<tr><th>Ora</th><th>Token</th><th>Decisione</th><th>Strategia</th><th>Punteggio</th><th>Motivazioni</th></tr>'+a.decisions.map(d=>{let r=[];try{r=JSON.parse(d.reasons)}catch(e){}return `<tr><td>${t(d.ts)}</td><td>${esc(d.symbol)}</td><td>${esc(d.decision)}</td><td>${esc(d.strategy||'')}</td><td>${d.score==null?'–':fmt(d.score,0)}</td><td class="small">${r.map(esc).join(' · ')}</td></tr>`}).join('')}
+async function risk(){const r=await get('/api/risk');const p=r.portfolio||{};
+ $('#riskkpi').innerHTML=kpi('Esposizione',fmt(p.exposure_pct,1)+' %','del capitale')+kpi('Posizione più grande',fmt(p.largest_position_pct,1)+' %')+kpi('Posizioni',`${p.positions??0}/${p.max_positions??'–'}`)+kpi('Drawdown max',fmt(p.drawdown_max_pct,1)+' %',`limite ${p.drawdown_limit_pct}%`)+kpi('Riserva liquidità',`${p.cash_reserve_pct??'–'} %`)+kpi('Blocco ingressi',p.halted?'SÌ':'no',esc(p.halted||''));
+ $('#dangertbl').innerHTML='<tr><th>Token</th><th>Rischi</th><th>Creatore ha venduto</th></tr>'+r.dangerous_tokens.map(d=>`<tr><td><b>${esc(d.symbol)}</b><br>${solscan(d.mint)}</td><td class="small neg">${d.flags.map(esc).join('<br>')||'vendite del creatore'}</td><td>${fmt(d.creator_sold_pct,0)}%</td></tr>`).join('');
+ $('#riskfeed').innerHTML=[...r.liquidity_alerts.map(a=>({type:'ALERT',ts:a.ts,text:`${a.symbol}: ${a.text}`})),...r.alerts].sort((a,b)=>b.ts-a.ts).map(feedItem).join('')||'<span class="mute">Nessun allarme.</span>'}
+async function sys(){const s=await get('/api/summary');$('#srctbl').innerHTML='<tr><th>Fonte</th><th>Critica</th><th>Connessa</th><th>Ultimo dato</th><th>Messaggi</th><th>Riconnessioni</th><th>Errori</th><th>Ritardo (mediano / recente)</th><th>Carico elaborazione</th><th>Ultimo errore</th></tr>'+
+ s.health.sources.map(x=>`<tr><td>${x.name}</td><td>${x.critical?'sì':''}</td><td>${x.connected?'<span class="pos">sì</span>':'<span class="neg">no</span>'}</td><td>${ago(x.last_msg_age_s)}</td><td>${x.messages}</td><td>${x.reconnects}</td><td>${x.errors}</td><td>${x.median_lag_s==null?'–':fmt(x.median_lag_s,1)+'s / '+fmt(x.recent_lag_s,1)+'s'}</td><td>${x.busy_pct==null?'–':fmt(x.busy_pct,0)+'% · '+fmt(x.proc_ms_avg,2)+' ms/msg'}</td><td class="small mute">${esc(x.last_error)}</td></tr>`).join('');
+ $('#ctr').innerHTML=Object.entries(s.counters).map(([k,v])=>kpi(k,v)).join('')+kpi('token in memoria',s.tokens_in_memory)+kpi('wallet osservati',s.wallets.tracked_wallets)}
+let settings=null;async function setp(){if(settings)return;settings=await get('/api/settings');const pick={risk:['initial_capital_usd','base_position_pct','max_position_pct','max_open_positions','cash_reserve_pct','daily_loss_limit_pct','max_drawdown_pct','consecutive_loss_limit','max_entry_impact_pct'],exits:['stop_loss_pct','trailing_activate_pct','trailing_distance_pct','stall_minutes','max_hold_minutes'],execution:['slippage_tolerance_pct','min_latency_ms','max_latency_ms','base_fail_prob'],fees:['priority_fee_sol']};
+ let h='';for(const [g,ks] of Object.entries(pick))for(const k of ks)h+=`<label>${g}.${k}<input data-g="${g}" data-k="${k}" value="${settings[g][k]}"></label>`;
+ for(const k of Object.keys(settings.strategies))h+=`<label>strategia ${k}<select data-g="strategies" data-k="${k}">${['live','shadow','off'].map(m=>`<option ${settings.strategies[k]===m?'selected':''}>${m}</option>`).join('')}</select></label>`;$('#setform').innerHTML=h}
+$('#save').onclick=async()=>{const patch={};document.querySelectorAll('#setform [data-g]').forEach(i=>{patch[i.dataset.g]=patch[i.dataset.g]||{};const v=i.value;patch[i.dataset.g][i.dataset.k]=i.tagName==='SELECT'?v:Number(v)});
+ const r=await fetch('/api/settings',{method:'POST',body:JSON.stringify(patch)});$('#savemsg').textContent=r.ok?'Salvato.':'Errore';settings=null;setp()};
+$('#reset').onclick=async()=>{if(!confirm('Ricreare il portafoglio virtuale con il capitale impostato? Lo storico resta nel database.'))return;const r=await fetch('/api/reset_portfolio',{method:'POST'});const j=await r.json();$('#savemsg').textContent=j.ok?'Portafoglio ricreato.':j.error};
+$('#learnbtn').onclick=async()=>{const r=await fetch('/api/learn',{method:'POST'});const j=await r.json();$('#learnmsg').textContent=j.note||j.error};
+async function refresh(){try{await dash().catch(()=>{});({scan,pos,hist,ai,risk,sys,set:setp}[cur]||(()=>{}))()}catch(e){console.error(e)}}
+refresh();setInterval(refresh,2000);
+</script>
+</body>
+</html>

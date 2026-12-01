@@ -258,3 +258,19 @@ def test_event_recordings_retention(tmp_path):
     new.write_bytes(b"x")
     os.utime(old, (_t.time() - 20 * 86400,) * 2)
     assert rec.cleanup(14) == 1 and not old.exists() and new.exists()
+
+
+def test_observation_horizons_saved_progressively(tmp_path):
+    H = Harness(tmp_path)
+    tk = SimToken("prog", clock=H.clock)
+
+    async def go():
+        H.e.submit(tk.created())
+        for i in range(40):
+            H.e.submit(tk.buy(addr(f"pg{i}"), 0.3))
+            await H.adv(2.5)
+        await H.adv(320)   # oltre 5 minuti, meno di 15
+    asyncio.run(go())
+    rows = H.db.query("SELECT r1m, r5m, r15m, done FROM observations WHERE kind='snapshot'")
+    assert rows and rows[0]["r1m"] is not None and rows[0]["r5m"] is not None
+    assert rows[0]["r15m"] is None and not rows[0]["done"]

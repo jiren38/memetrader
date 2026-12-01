@@ -38,6 +38,11 @@ class ObservationTracker:
             for name, sec in HORIZONS:
                 if name not in o["filled"] and now - o["t0"] >= sec:
                     o["filled"][name] = (p / o["p0"] - 1) * 100
+                    # salvato subito: se il bot viene chiuso prima dei 30 minuti, i risultati
+                    # gia' maturati (1m, 5m, 15m) non vanno persi
+                    self.db.update("observations", oid, {name: o["filled"][name],
+                                                         "max_up": (o["max"] / o["p0"] - 1) * 100,
+                                                         "max_dn": (o["min"] / o["p0"] - 1) * 100})
             if len(o["filled"]) == len(HORIZONS):
                 self.db.update("observations", oid, {
                     **o["filled"], "max_up": (o["max"] / o["p0"] - 1) * 100,

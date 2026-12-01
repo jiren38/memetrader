@@ -246,3 +246,15 @@ def test_snapshots_and_memory_survive_restart(tmp_path):
     e2 = Engine(H.cfg, H.clock, H.db, rest=FakeRest())
     assert e2.cobuy.pairs[("a", "b")] == 4 and e2.wallets.is_smart("smart")
     assert len(e2.cobuy.first_seen) == len(H.e.cobuy.first_seen) and e2.cobuy.started is not None
+
+
+def test_event_recordings_retention(tmp_path):
+    import time as _t
+    from memetrader.engine import EventRecorder
+    rec = EventRecorder(str(tmp_path / "ev"))
+    old = tmp_path / "ev" / "events_20200101_00.jsonl.gz"
+    new = tmp_path / "ev" / "events_20991231_00.jsonl.gz"
+    old.write_bytes(b"x")
+    new.write_bytes(b"x")
+    os.utime(old, (_t.time() - 20 * 86400,) * 2)
+    assert rec.cleanup(14) == 1 and not old.exists() and new.exists()

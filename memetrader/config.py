@@ -36,6 +36,7 @@ class SourcesConfig:
     max_data_lag_s: float = 15.0
     sol_price_stale_after_s: float = 300.0
     record_events: bool = True
+    events_retention_days: float = 14.0   # registrazioni grezze piu' vecchie vengono cancellate
 
 
 @dataclass

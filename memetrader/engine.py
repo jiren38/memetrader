@@ -55,6 +55,20 @@ class EventRecorder:
         if self.fh:
             self.fh.close()
 
+    def cleanup(self, retention_days: float, now: float | None = None) -> int:
+        """Cancella le registrazioni piu' vecchie del periodo di conservazione (protegge il disco)."""
+        import glob as _glob
+        now = now or time.time()
+        removed = 0
+        for fp in _glob.glob(os.path.join(self.folder, "events_*.jsonl.gz")):
+            try:
+                if now - os.path.getmtime(fp) > retention_days * 86400:
+                    os.remove(fp)
+                    removed += 1
+            except OSError:
+                pass
+        return removed
+
 
 class Engine:
     def __init__(self, cfg, clock, db, rest=None, recorder: EventRecorder | None = None, executor=None):
@@ -703,6 +717,11 @@ class Engine:
         if now - self._last["prune"] >= 60:
             self._last["prune"] = now
             self.prune(now)
+        if self.recorder and now - self._last.get("cleanup", 0) >= 3600:
+            self._last["cleanup"] = now
+            n = self.recorder.cleanup(self.cfg.sources.events_retention_days)
+            if n:
+                log.info("rimosse %d registrazioni oltre %s giorni", n, self.cfg.sources.events_retention_days)
         if now - self._last["persist"] >= 10:
             self._last["persist"] = now
             self.persist()

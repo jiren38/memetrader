@@ -85,6 +85,21 @@ class App:
             await asyncio.sleep(0.25)
 
     async def run(self, minutes: float | None = None, web=True):
+        if web:
+            # se la porta e' occupata, un'altra copia del bot e' gia' accesa: non avviarne una seconda
+            import socket
+            with socket.socket() as probe:
+                if probe.connect_ex(("127.0.0.1", self.cfg.web_port)) == 0:
+                    msg = (f"\n  MemeTrader e' GIA' IN ESECUZIONE in un'altra finestra.\n"
+                           f"  Apri la dashboard: http://127.0.0.1:{self.cfg.web_port}\n"
+                           f"  Per riavviarlo, chiudi prima l'altra finestra (Ctrl+C).\n")
+                    print(msg)
+                    log.warning("avvio annullato: un'altra copia e' gia' in esecuzione")
+                    if self.cfg.open_browser:
+                        import webbrowser
+                        webbrowser.open(f"http://127.0.0.1:{self.cfg.web_port}")
+                    self.shutdown_minimal()
+                    return
         tasks = [asyncio.create_task(s.run()) for s in self.sources]
         tasks += [asyncio.create_task(self.sol_price_loop()), asyncio.create_task(self.tick_loop()),
                   asyncio.create_task(self.learning.loop())]
@@ -122,6 +137,10 @@ class App:
             if srv:
                 srv.close()
             self.shutdown()
+
+    def shutdown_minimal(self):
+        if self.recorder:
+            self.recorder.close()
 
     def shutdown(self):
         self.engine.persist()

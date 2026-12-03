@@ -154,6 +154,12 @@ class LearningManager:
                     row["decisione"] = "RETROCESSA a shadow (perdite significative)"
                     if lc.auto_promote:
                         self._set_mode(name, "shadow", f"{nt} operazioni, media {mt:.1f}% (t={tt:.1f})")
+                elif n >= lc.demote_min_signals and m is not None and m < 0 and t is not None and \
+                        t <= lc.demote_max_t:
+                    row["decisione"] = "RETROCESSA a shadow (segnali in perdita significativa dopo i costi)"
+                    if lc.auto_promote:
+                        self._set_mode(name, "shadow", f"{n} segnali misurati, rendimento netto medio {m:.1f}% "
+                                                       f"(t={t:.1f}): perde in modo statisticamente significativo")
                 elif n >= lc.promote_min_signals and mb is not None and nb >= lc.promote_min_signals and \
                         m is not None and m < mb and t is not None and t < 0:
                     row["decisione"] = "RETROCESSA a shadow (peggiore della baseline casuale)"

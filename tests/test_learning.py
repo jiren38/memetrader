@@ -131,3 +131,15 @@ def test_data_model_strategy_trades_with_explanation(tmp_path):
     tr = H.db.query("SELECT * FROM trades")
     assert tr and tr[0]["strategy"] == "data_model" and "modello v4" in tr[0]["entry_reason"]
     assert H.e.tokens[tk.mint].model_p is not None
+
+
+def test_live_strategy_with_significantly_losing_signals_is_demoted(tmp_path):
+    H = Harness(tmp_path)
+    rnd = random.Random(5)
+    for i in range(100):
+        H.db.insert("observations", {"ts": i, "mint": "m", "kind": "signal", "strategy": "volume_acceleration",
+                                     "r5m": -10 + rnd.gauss(0, 8), "done": 1})
+    lm = LearningManager(H.e)
+    rep = lm.evaluate_strategies()
+    assert H.cfg.strategies.volume_acceleration == "shadow"
+    assert "RETROCESSA" in rep["volume_acceleration"]["decisione"]

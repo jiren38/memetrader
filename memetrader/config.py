@@ -149,6 +149,7 @@ class LearningConfig:
     promote_min_signals: int = 120       # segnali shadow misurati prima di passare a live
     promote_min_t: float = 2.0
     demote_min_trades: int = 40
+    demote_min_signals: int = 80         # segnali misurati per retrocedere una strategia in perdita
     demote_max_t: float = -2.0
     auto_promote: bool = True
 

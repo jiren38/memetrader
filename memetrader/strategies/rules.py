@@ -24,6 +24,8 @@ DEFAULT_PARAMS = {
                             "min_age_s": 45},
     "breakout": {"min_age_s": 180, "max_vol": 20.0},
     "random_baseline": {"prob": 0.2},
+    "quiet_early": {"min_age_s": 45, "max_age_s": 180, "min_trades": 5, "max_trades": 16,
+                    "max_progress": 14.0, "max_bundle_pct": 5.0},
     "data_model": {"min_score": 35.0},
 }
 
@@ -89,6 +91,31 @@ def breakout(f, s, sc, p, ctx) -> Signal | None:
                   invalidation=["ritorno sotto il livello rotto"])
 
 
+def quiet_early_conditions(f, p) -> bool:
+    return (p["min_age_s"] <= f["age_s"] <= p["max_age_s"]
+            and p["min_trades"] <= f["n_trades"] <= p["max_trades"]
+            and f["progress_pct"] < p["max_progress"]
+            and f.get("creator_prev_tokens", 0) == 0
+            and f.get("linked_early_pairs", 0) == 0
+            and f["bundle_pct"] < p["max_bundle_pct"]
+            and f["creator_sold_pct"] == 0)
+
+
+def quiet_early(f, s, sc, p, ctx) -> Signal | None:
+    """Idea nata dall'analisi di ~2.000 token osservati: i token 'tranquilli' (pochi scambi, curva quasi
+    vuota, creatore alla prima moneta, nessun wallet coordinato) hanno reso meglio della media, mentre
+    quelli 'caldi' hanno perso molto. Prova debole (margine d'errore ampio): parte SOLO in shadow e verra'
+    promossa solo se si conferma su dati nuovi. Pochi vincenti ma grandi: uscite larghe."""
+    if not quiet_early_conditions(f, p):
+        return None
+    return Signal("quiet_early", confidence=0.35,
+                  reasons=[f"token tranquillo ({f['n_trades']} scambi, curva al {f['progress_pct']:.0f}%)",
+                           "creatore alla prima moneta, nessun wallet coordinato tra i primi compratori"],
+                  invalidation=["il creatore vende", "arrivano wallet coordinati"],
+                  exit_overrides={"stop_loss_pct": 35.0, "stall_minutes": 15.0, "trailing_activate_pct": 50.0,
+                                  "trailing_distance_pct": 25.0, "max_hold_minutes": 60.0})
+
+
 def random_baseline(f, s, sc, p, ctx) -> Signal | None:
     h = int(hashlib.sha256(("rb" + ctx["mint"]).encode()).hexdigest()[:8], 16) / 0xFFFFFFFF
     if h >= p["prob"]:
@@ -120,4 +147,5 @@ STRATEGIES = {
     "breakout": breakout,
     "random_baseline": random_baseline,
     "data_model": data_model,
+    "quiet_early": quiet_early,
 }

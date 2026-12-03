@@ -143,3 +143,18 @@ def test_live_strategy_with_significantly_losing_signals_is_demoted(tmp_path):
     rep = lm.evaluate_strategies()
     assert H.cfg.strategies.volume_acceleration == "shadow"
     assert "RETROCESSA" in rep["volume_acceleration"]["decisione"]
+
+
+def test_quiet_early_shadow_signal_recorded(tmp_path):
+    H = Harness(tmp_path)
+    tk = SimToken("quiet", clock=H.clock)
+
+    async def go():
+        H.e.submit(tk.created())
+        for i in range(8):
+            H.e.submit(tk.buy(addr(f"q{i}"), 0.05))
+            await H.adv(8)
+        await H.adv(20)
+    asyncio.run(go())
+    rows = H.db.query("SELECT strategy FROM observations WHERE kind='signal' AND strategy='quiet_early'")
+    assert len(rows) == 1 and H.e.counters["buys"] == 0

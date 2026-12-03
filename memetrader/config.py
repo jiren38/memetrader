@@ -129,6 +129,7 @@ class StrategyToggle:
     breakout: str = "shadow"
     random_baseline: str = "shadow"     # termine di paragone: entra a caso
     data_model: str = "shadow"          # modello appreso dai dati; promosso a live solo se supera i test
+    quiet_early: str = "shadow"         # token tranquilli (dall'analisi dei dati): in prova
 
 
 def _default_strategy_params():

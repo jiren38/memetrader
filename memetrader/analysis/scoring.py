@@ -142,6 +142,8 @@ def score_token(f: dict, deep: dict, sc) -> dict:
     if fresh is not None:
         wl -= _clip((fresh - 0.4) / 0.4) * 0.15
     wl -= _clip(f.get("creator_rug_rate", 0) * min(1, f.get("creator_prev_tokens", 0) / 3)) * 0.25
+    if f.get("creator_prev_tokens", 0) >= 3:   # dai dati osservati: -15% medio in 5 minuti
+        wl -= 0.2
     comp["wallets"] = _clip(wl)
     if f.get("linked_early_pairs", 0) >= 2:
         neg.append(f"{f['linked_early_pairs']} coppie di primi compratori gia' viste operare insieme")

@@ -275,7 +275,10 @@ class Engine:
         st.last_eval_ts = now
         f = self.features(st, now)
         self._snapshot(st, f)
+        quiet_live = self._quiet_early_check(st, f)
         status, reasons = rapid_filter(f, self.cfg.filters)
+        if quiet_live and status == "wait":
+            status = "pass"   # il token tranquillo e' interessante proprio perche' ancora poco attivo
         if status == "reject":
             st.stage = "filtered_out"
             st.last_reason = "; ".join(reasons)
@@ -294,6 +297,24 @@ class Engine:
         if not st.deep.get("done"):
             return
         self._score_and_decide(st, f)
+
+    def _quiet_early_check(self, st: TokenState, f: dict) -> bool:
+        mode = getattr(self.cfg.strategies, "quiet_early", "off")
+        if mode == "off":
+            return False
+        from .strategies.rules import quiet_early_conditions
+        p = {**STRATEGY_DEFAULTS["quiet_early"], **(self.cfg.strategy_params.get("quiet_early") or {})}
+        if not quiet_early_conditions(f, p):
+            return False
+        if mode == "shadow":
+            key = ("quiet_early", st.mint)
+            seen = self.__dict__.setdefault("_shadow_seen", set())
+            if key not in seen:
+                seen.add(key)
+                self.counters["shadow_signals"] += 1
+                self.tracker.record(st, "signal", "quiet_early", {"score": st.score, "class": st.classification}, f)
+            return False
+        return True
 
     def _snapshot(self, st: TokenState, f: dict):
         """Una 'fotografia' per ogni token con un minimo di attivita', anche se poi viene scartato:
